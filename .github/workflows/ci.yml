@@ -39,8 +39,10 @@ jobs:
       run: |
         pip install flake8 || true
         if command -v flake8 &> /dev/null; then
-          flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics || true
-          flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics || true
+          # 检查关键错误
+          flake8 src tests --count --select=E9,F63,F7,F82 --show-source --statistics || true
+          # 检查代码风格（不阻塞构建）
+          flake8 src tests --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics || true
         else
           echo "flake8 not installed, skipping..."
         fi
@@ -80,7 +82,7 @@ jobs:
     - name: Run tests
       run: |
         if [ -d tests ]; then
-          python -m pytest tests/ -v --cov=. --cov-report=xml || true
+          python -m pytest tests/ -v --cov=src --cov-report=xml --cov-report=term || true
         else
           echo 'No tests directory found'
         fi
@@ -116,7 +118,11 @@ jobs:
       run: |
         pip install bandit || true
         if command -v bandit &> /dev/null; then
-          bandit -r . -f json -o bandit-report.json || true
+          if [ -d src ]; then
+            bandit -r src -f json -o bandit-report.json || true
+          else
+            echo "No src directory found, skipping bandit scan"
+          fi
         else
           echo "bandit not installed, skipping..."
         fi
